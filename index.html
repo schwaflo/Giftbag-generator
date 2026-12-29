@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giftbag Generator</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="geometry.js"></script>
+<script defer src="shapes.js"></script>
+<script defer src="stickers.js"></script>
+<script defer src="sticker-ui.js"></script>
+<script defer src="hand.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><nav><strong><svg width="37" height="40" viewBox="0 0 40 44" fill="none"><path d="M12 16V10a7 7 0 0 1 14 0v6" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M5 11h29l4 27-27 4-9-6Z"/><path d="M5 12l7 5 21-5M12 17l-1 24" stroke="#faf9f4" stroke-width="2"/><path fill="#f3bf80" d="M25 19q0 7 7 7-7 0-7 8 0-8-7-8 7 0 7-7"/></svg>Giftbag Generator</strong>
+<button id="guide"><span>?</span> Falzanleitung</button></nav></header>
+<main>
+<h1>Verpackung gestalten</h1>
+<p>Wähle eine Tüte, einen Umschlag oder eine Box und passe die Maße an.</p>
+<div class="layout">
+<section class="settings">
+<h2>Vorlage</h2><div id="templates"></div>
+<hr>
+<h2><span id="measure">Maße</span> <small>in mm</small></h2>
+<p id="measureHelp" class="hint" hidden></p>
+<div id="capacity" hidden>
+<label for="mode">Mindestmaß</label><select id="mode"><option value="height">Nutzhöhe (mm)</option><option value="volume">Volumen (ml)</option></select>
+</div>
+<div id="fields"></div>
+<div id="handPresets" hidden><button id="handA4">Beispiel A4</button><button id="handA3">Beispiel A3</button></div>
+<div id="heartOptions" hidden>
+<label for="heart">Herzausschnitt</label>
+<select id="heart"><option value="none">Ohne Herz</option><option value="left">Unten links</option><option value="right">Unten rechts</option></select>
+</div>
+<div id="result" aria-live="polite"></div>
+<div id="closureOptions" hidden>
+<label for="closure">Verschluss</label>
+<select id="closure"><option value="wings">Herzflügel</option><option value="interlock">Steckherz</option></select>
+</div>
+<div id="feature" class="extra" hidden>
+
+<div id="featureField"></div>
+<p class="hint" id="limits"></p>
+</div>
+<div id="directionOptions" class="extra" hidden>
+<label for="direction">Verschlussrichtung</label>
+<select id="direction" aria-describedby="directionHint">
+<option value="down">Nach unten ∪</option>
+<option value="up">Nach oben ∩</option>
+</select>
+<p id="directionHint" class="hint"></p>
+</div>
+<div id="pleatOptions" class="extra" hidden>
+<h2>Länge der Seitenfalte</h2>
+<p class="hint" id="pleatHelp">Von der oberen Tütenkante senkrecht bis zur Dreiecksspitze.</p>
+<div class="pleatMode"><label for="pleatMode">Einstellung</label>
+<select id="pleatMode"><option value="floor">Bis zum Boden</option><option value="auto">Automatisch</option><option value="manual">Manuell</option></select></div>
+<div id="pleatField" hidden></div>
+<p class="hint" id="pleatInfo" aria-live="polite"></p>
+</div>
+<div id="slotOptions" class="extra" hidden>
+<label><input id="slot" type="checkbox"> Bogenschnitt für Einstecklippe</label>
+<p id="slotHint" class="hint"></p>
+</div>
+<div id="lidOptions" class="extra" hidden>
+<label><input id="lid" type="checkbox"> Aufsteckbarer Deckel</label>
+<p id="lidSize" class="hint"></p>
+</div>
+<div id="cordOptions" class="extra" hidden>
+<label><input id="calculator" type="checkbox"> Bandlänge berechnen</label>
+<div id="cordFields" hidden>
+<div id="ribbon"></div>
+<p class="hint" id="bandResult" aria-live="polite"></p>
+</div>
+</div>
+
+<hr>
+<p class="hint" id="layerInfo">SVG mit zwei Ebenen · Schneiden und Falzen / Prägen</p>
+<button id="reset">↺ &nbsp; Zurücksetzen</button>
+</section>
+<section id="handGuide" hidden>
+<div class="handHead"><h2>Von Hand falten</h2><button id="handPrint">Anleitung drucken</button></div>
+<div id="handIntro"></div><ol id="handSteps"></ol>
+</section>
+<section class="view">
+<div class="bar"><h2>Zuschnitt</h2><output id="size"></output></div>
+<div class="board"><div id="scroll"><div id="sheet"></div></div>
+<div class="zoom"><button id="minus" aria-label="Verkleinern">−</button><button id="fit" title="Einpassen">100 %</button><button id="plus" aria-label="Vergrößern">+</button></div>
+</div>
+<div class="legend"><span>Schneiden</span><span>Falzen / Prägen</span><span id="stickerKey" hidden>Sticker</span></div>
+<div class="export"><button id="svg"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg> SVG herunterladen</button><button id="pdf">PDF</button><button id="jpg">JPEG</button><button id="stickers" aria-expanded="false" aria-controls="stickerPanel"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 13A9 9 0 1 0 13 21ZM13 21v-4a4 4 0 0 1 4-4h4"/><path d="M7 9h2m4 0h2m-8 4q2 2 4 1"/></svg>Sticker</button></div>
+<div id="stickerPanel" hidden>
+  <div class="paperLine"><h2>Restflächen nutzen</h2>
+  <label>Papier <select id="paperSize">
+    <option value="fit">Wie Zuschnitt</option><option value="297x210">A4 quer</option>
+    <option value="210x297">A4 hoch</option><option value="300x300">300 × 300 mm</option><option value="305x305">305 × 305 mm</option>
+    <option value="free">Eigene Maße</option>
+  </select></label></div>
+  <div id="paperFields" hidden><label>Breite <input id="paperW" type="number" value="320" min="30" max="2000" step=".1"></label>
+  <label>Höhe <input id="paperH" type="number" value="320" min="30" max="2000" step=".1"></label> mm</div>
+  <p id="paperInfo"></p>
+  <div id="palette"></div>
+  <div class="stickerTools">
+    <select id="pickSticker" aria-label="Sticker auswählen"></select>
+    <button id="removeSticker">Entfernen</button>
+    <label>Breite <input id="stickerWidth" type="number" min="18" max="80" step="1" value="28"> mm</label>
+    <label><input id="tagHole" type="checkbox"> Loch Ø 3 mm</label>
+  </div>
+  <input type="range" class="slider" id="stickerSlider" aria-label="Stickerbreite in mm" min="18" max="80" value="28">
+  <p id="placement" role="status"></p>
+  <p class="hint">Motiv anklicken zum Hinzufügen. Sticker in der Vorschau ziehen oder in der Liste auswählen. Mindestens 2 mm Abstand. Mit Loch ab 26 mm Breite.</p>
+</div>
+
+<div class="notes"><h2 id="model"></h2><ul id="steps"></ul><p id="about"></p></div>
+</section>
+</div>
+<p role="status" id="status"></p>
+</main>
+<dialog><form method="dialog"><button aria-label="Schließen">×</button></form>
+<h2>Falzanleitung</h2>
+<ol>
+<li>Präge alle Falzlinien in einem Durchgang von einer Seite.</li>
+<li>Lass das Papier auf der Matte und drehe es nicht um.</li>
+<li>Falte von Hand entlang der Linien nach innen oder außen.</li>
+</ol>
+<h3 id="assemblyTitle"></h3>
+<ul id="assembly"></ul>
+</dialog>
+</body></html>
