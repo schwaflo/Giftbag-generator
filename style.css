@@ -156,3 +156,9 @@ select{font:inherit;font-size:14px;background:white;color:inherit;border:1px sol
   .handMode #handSteps span{background:none;color:#193d33;padding:0}
   .handMode #handSteps li{padding:8px}
 }
+#handFormat label{font-size:14px}
+#handFormat>label{display:block;margin:14px 0 6px}
+#handMode{width:100%}
+#squareSizes{display:flex;gap:4px;margin:12px 0}
+#squareSizes button{padding:9px 0;font-size:13px;flex:1}
+#squareSizes .chosen{background:#edf5ee;border-color:#24604b}

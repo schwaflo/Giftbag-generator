@@ -2,13 +2,13 @@
 const handExamples={A4:[101,185,40],A3:[132.5,257,70]};
 // Each bottom flap crosses the centre by 5 mm. The centre of the
 // opened diamond lies half a depth above the finished bottom fold.
-function handPlan(w,h,d){
+function handPlan(w,h,d,seam=15){
   const flat=w+d,diamond=d+5,half=d/2;
-  const width=2*flat+15,height=h+half+5;
+  const width=2*flat+seam,height=h+half+5;
   const format=[['A4',297,210],['A3',420,297]].flatMap(([name,a,b])=>
     [[a,b,'quer'],[b,a,'hoch']].filter(([x,y])=>width<=x&&height<=y)
       .map(([x,y,o])=>name+' '+o+(x===width&&y===height?' · genau passend':' · auf Maß zuschneiden')))[0];
-  return {flat,diamond,half,width,height,format:format||'Größeres Blatt erforderlich'};
+  return {flat,diamond,half,width,height,seam,format:Math.abs(width-height)<1e-7?'Quadrat · ohne Zuschnitt':format||'Größeres Blatt erforderlich'};
 }
 function renderHand(w,h,d){
   const labels=['Breite','Höhe','Tiefe'],mins=[80,85,30],maxs=[220,340,90];
@@ -24,19 +24,42 @@ function renderHand(w,h,d){
   const error=bad>=0?labels[bad]+' zwischen '+mins[bad]+' und '+maxs[bad]+' mm eingeben.':
     w<d+30-1e-7?'Für den Boden mindestens '+fmt(d+30)+' mm Breite wählen oder die Tiefe verringern.':
     h<1.5*d+5-1e-7?'Zum Öffnen der Raute mindestens '+fmt(Math.ceil((1.5*d+5)*10-1e-7)/10)+' mm Höhe wählen oder die Tiefe verringern.':'';
+  showHand(w,h,d,15,error);
+}
+// Keep 10 mm of straight tape area between the two 45° corner folds.
+function squarePlan(side,d){
+  const flat=(side-10)/2,max=Math.floor((flat-20)*5)/10;
+  return {w:flat-d,h:side-d/2-5,d,max};
+}
+function renderSquare(){
+  $('measure').textContent='Origamipapier';
+  const side=squareSide.valueAsNumber,ok=squareSide.validity.valid;
+  const {max}=squarePlan(ok?side:150,0);
+  syncField(squareSide,'Blattseite',100,400);
+  for(const btn of $('squareSizes').children)btn.classList.toggle('chosen',side===+btn.dataset.side);
+  squareDepth.max=max;
+  if(ok&&document.activeElement!==squareDepth&&squareDepth.valueAsNumber>max)squareDepth.value=max;
+  syncField(squareDepth,'Tiefe',12,max);
+  const {w,h,d}=squarePlan(side,squareDepth.valueAsNumber);
+  const error=!ok?'Blattseite von 100 bis 400 mm in ganzen Millimetern eingeben.':
+    !squareDepth.validity.valid?'Tiefe von 12 bis '+fmt(max)+' mm eingeben.':'';
+  showHand(w,h,d,10,error);
+}
+function showHand(w,h,d,seam,error){
   $('result').classList.toggle('error',!!error);
   $('handPrint').disabled=!!error;
   if(error){
     $('result').textContent=$('handIntro').textContent=error;
     $('handSteps').replaceChildren();return;
   }
-  const plan=handPlan(w,h,d);
+  const plan=handPlan(w,h,d,seam);
   const {width,height,flat,diamond,half,format}=plan;
   const mm=x=>fmt(x)+' mm',paper=fmt(width)+' × '+mm(height);
-  $('result').innerHTML='<b>Blatt '+paper+'</b><br>'+format;
-  $('handIntro').innerHTML='<b>Blatt '+paper+' · '+format+'</b><p>Tüte ca. '+[w,h,d].map(fmt).join(' × ')+' mm (B × H × T). Im Blattmaß enthalten sind 15 mm für die Naht und '+mm(half+5)+' für den Boden.</p><p>Blau gestrichelt sind die Falten, gelb ist das Klebeband.</p>';
+  const square=seam===10;
+  $('result').innerHTML=square?'<b>Tüte ca. '+[w,h,d].map(fmt).join(' × ')+' mm</b><br>Breite × Höhe × Tiefe · Blatt '+paper:'<b>Blatt '+paper+'</b><br>'+format;
+  $('handIntro').innerHTML='<b>Blatt '+paper+' · '+format+'</b><p>Tüte ca. '+[w,h,d].map(fmt).join(' × ')+' mm (B × H × T). Im Blattmaß enthalten sind '+seam+' mm für die Naht und '+mm(half+5)+' für den Boden.</p><p>Blau gestrichelt sind die Falten, gelb ist das Klebeband.</p>';
   const steps=[
-    ['Schlauch kleben','Lege die '+fmt(width)+'-mm-Kante quer. Lass die Seiten mittig 15 mm überlappen und klebe die Naht mit Klebeband zu. Flachbreite '+mm(flat)+'.'],
+    ['Schlauch kleben',(square?'Lege die Außenseite nach unten. ':'Lege die '+fmt(width)+'-mm-Kante quer. ')+'Lass die Seiten mittig '+seam+' mm überlappen und klebe die Naht mit Klebeband zu. Flachbreite '+mm(flat)+'.'],
     ['Ecken vorfalten','Falte unten '+mm(diamond)+' hoch und wieder auf. Knicke beide unteren Ecken bis zur Querfalte und öffne sie wieder.'],
     ['Raute öffnen','Öffne den Schlauch unten und klappe die obere Lage an der Querfalte nach oben. Drücke die Seiten entlang der Diagonalen nach innen und streiche die Raute flach.'],
     ['Boden zukleben','Falte beide Klappen an den blauen Linien nach innen, je '+mm(half)+' von der Mitte entfernt. Die Klappen überlappen sich um 10 mm. Sichere die Naht mit Klebeband.'],

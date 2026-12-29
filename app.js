@@ -73,6 +73,8 @@ const interlockSteps=[
 ];
 models.hand=['Handfalttüte',handExamples.A4,[],
   '<path fill="#c8e5dc" d="M5 19H48V62H5Z"/><path fill="#71ad95" d="M23 27L57 34L75 24V65L56 77L23 68Z"/><path fill="#f3bf80" d="M23 27L57 34L56 77L23 68Z"/><path fill="#fae8c6" d="M23 27L40 17L75 24L57 34Z"/><path fill="none" d="M66 30V56L56 77M66 56L75 65M23 34L57 41"/>'];
+models.duplo=['DU-PLO-Generator',[85,120,40],[],
+  '<g transform="rotate(-12 40 43)"><rect x="3" y="28" width="74" height="28" rx="4" fill="white"/><path d="M4 47Q35 61 76 48V55H4Z" fill="#db1230" stroke="none"/><text x="9" y="46" font-size="21" font-family="GiftbagPoppins,Arial" font-weight="700" stroke="none" fill="#151d2b">d<tspan fill="#d61928">u</tspan></text><path d="M56 37C46 28 40 41 56 48C72 41 66 28 56 37" stroke="none" fill="#d61928"/></g>'];
 const saved={};
 const fmt=v=>n(v).toLocaleString('de-DE');
 function selectModel(id){
@@ -85,7 +87,7 @@ function selectModel(id){
   scale(1);
   render();
 }
-for(const id of ['arch','grip','round',...envelopes,...boxes,'hand'])variants[id]=[models[id][0]];
+for(const id of ['arch','grip','round',...envelopes,...boxes,'hand','duplo'])variants[id]=[models[id][0]];
 let kind='cord',zoom=1,current;
 for(const [id,[label,front,side]] of Object.entries(variants)){
   const button=document.createElement('button');
@@ -102,7 +104,7 @@ for(const [id,[label,front,side]] of Object.entries(variants)){
   ${id==='cord'?'<path d="M20 33 C20 -1 42 3 42 36" stroke-width="2.8" fill="none"/><circle cx="20" cy="33" r="2"/><circle cx="42" cy="36" r="2"/>':''}
   ${id==='flap'?'<path d="M10 23 30 17 70 23 51 29 48 46 13 40Z" fill="#ffc4b6"/><circle id="stickerIcon" cx="30" cy="42" r="5" fill="#ffe2a2"/><path id="lipIcon" d="M24 46C24 37 36 37 36 46" fill="#eaa39a"/>':''}
   `} </g></svg>${label}`;
-  if(id==='hand')button.innerHTML+='<small>Mit Klebeband · 5 Schritte</small>';
+  if(id==='hand')button.innerHTML+='<small>Origami · 5 Schritte</small>';
   button.onclick=()=>selectModel(id);
   $('templates').append(button);
 }
@@ -143,6 +145,13 @@ function syncField(input,label,min,max){
   if(Number.isFinite(input.valueAsNumber)&&+slider.value!==input.valueAsNumber)slider.value=input.value;
 }
 const inputs=specs.map(([label,value,min,max],i)=>makeField('fields','m'+i,label,value,min,max));
+const squareSide=makeField('squareFields','squareSide','Blattseite',150,100,400,1);
+const squareDepth=makeField('squareFields','squareDepth','Tiefe',20,12,87.5);
+$('handMode').onchange=render;
+for(const btn of $('squareSizes').children)btn.onclick=()=>{
+  squareSide.value=btn.dataset.side;
+  render();
+};
 const featureInput=makeField('featureField','featureNumber','Breite',30,1,100,1);
 const pleatInput=makeField('pleatField','pleatLength','Länge (mm)',50,1,500,1);
 for(const control of [pleatInput,$('pleatLengthRange')])control.setAttribute('aria-describedby','pleatHelp pleatInfo');
@@ -205,10 +214,25 @@ for(const [format,values] of Object.entries(handExamples))$('hand'+format).oncli
 };
 $('handPrint').onclick=()=>window.print();
 function render(){
+  const duMode=kind==='duplo';
+  document.body.classList.toggle('duMode',duMode);
+  $('standardControls').hidden=duMode;
+  $('duForm').hidden=$('duView').hidden=!duMode;
   const handMode=kind==='hand';
   document.body.classList.toggle('handMode',handMode);
-  $('handGuide').hidden=$('handPresets').hidden=!handMode;
+  const square=handMode&&$('handMode').value==='square';
+  $('handGuide').hidden=$('handFormat').hidden=!handMode;
+  $('handPresets').hidden=!handMode||square;
+  $('squareControls').hidden=!square;
+  $('fields').hidden=square;
   $('guide').hidden=$('layerInfo').hidden=handMode;
+  if(duMode){
+    current=null;paperBoard=null;
+    $('status').textContent='';
+    for(const btn of $('templates').children)btn.setAttribute('aria-pressed',btn.id===kind);
+    duEditor.render();
+    return;
+  }
   const envelope=envelopes.includes(kind);
   const pillow=kind==='pillow',drawer=kind==='drawer',box=pillow||drawer;
   const floorMode=(kind==='grip'||kind==='round')&&pleatChoice().mode==='floor';
@@ -286,7 +310,7 @@ function render(){
     $('status').textContent='';
     for(const id of ['capacity','feature','pleatOptions'])$(id).hidden=true;
     for(const btn of $('templates').children)btn.setAttribute('aria-pressed',btn.id==='hand');
-    renderHand(w,value,d);
+    if(square)renderSquare();else renderHand(w,value,d);
     return;
   }
   const bad=inputs.findIndex(el=>!el.validity.valid);
@@ -391,7 +415,7 @@ window.addEventListener('blur',()=>gesture=null);
 $('minus').onclick=()=>scale(zoom-.25);
 $('plus').onclick=()=>scale(zoom+.25);
 $('fit').onclick=()=>scale(1);
-$('guide').onclick=()=>document.querySelector('dialog').showModal();
+$('guide').onclick=()=>kind==='duplo'?$('duGuide').scrollIntoView():document.querySelector('dialog').showModal();
 $('closure').onchange=render;
 $('heart').onchange=render;
 $('mode').onchange=()=>{
@@ -402,6 +426,9 @@ $('mode').onchange=()=>{
   render();
 };
 $('reset').onclick=()=>{
+  $('handMode').value='square';
+  for(const el of [squareSide,squareDepth])el.value=el.defaultValue;
+  duEditor.reset();
   resetStickers();
   inputs.forEach(el=>el.value=el.defaultValue);
   for(const id in saved)delete saved[id];
@@ -436,5 +463,6 @@ for(const ext of ['svg','pdf','jpg'])$(ext).onclick=async()=>{
     setTimeout(()=>URL.revokeObjectURL(link.href),60000);
   }catch{ $('status').textContent='Export fehlgeschlagen. Bitte erneut versuchen.'; }
 };
+const duEditor=initDuplo();
 initStickers();
 render();

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const {handPlan,handExamples}=require('node:vm').runInNewContext(fs.readFileSync(__dirname+'/hand.js','utf8')+';({handPlan,handExamples})');
+const {handPlan,handExamples,squarePlan}=require('node:vm').runInNewContext(fs.readFileSync(__dirname+'/hand.js','utf8')+';({handPlan,handExamples,squarePlan})');
 const eq=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' vs '+b);
 for(const [format,dimensions] of Object.entries(handExamples)){
   const p=handPlan(...dimensions);
@@ -23,3 +23,16 @@ for(const h of [Math.ceil(Math.max(85,d*1.5+5)*10)/10,198.7,340]){
 assert.match(handPlan(80,310,30).format,/A3 hoch/);
 assert.match(handPlan(220,340,90).format,/Größeres/);
 console.log(cases+' Handfaltmaße, beide Überlappungen, A4 und A3 geprüft');
+let squares=0;
+for(let side=100;side<=400;side++){
+  const {max}=squarePlan(side,0);
+  for(const depth of [12,(12+max)/2,max]){
+    const {w,h,d}=squarePlan(side,depth);
+    const p=handPlan(w,h,d,10);
+    eq(p.width,side);eq(p.height,side);eq(2*(w+d)+10,side);
+    assert(p.format.includes('Quadrat')&&p.flat-2*p.diamond>=10-1e-7);
+    assert(2*p.diamond<side);
+    squares++;
+  }
+}
+console.log(squares+' quadratische Handfalttüten geprüft');

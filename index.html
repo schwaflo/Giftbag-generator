@@ -10,6 +10,9 @@
 <script defer src="stickers.js"></script>
 <script defer src="sticker-ui.js"></script>
 <script defer src="hand.js"></script>
+<link rel="stylesheet" href="poppins.css">
+<link rel="stylesheet" href="duplo.css">
+<script defer src="duplo.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
@@ -17,16 +20,51 @@
 <button id="guide"><span>?</span> Falzanleitung</button></nav></header>
 <main>
 <h1>Verpackung gestalten</h1>
-<p>Wähle eine Tüte, einen Umschlag oder eine Box und passe die Maße an.</p>
+<p>Wähle eine Vorlage und passe die Maße oder die Gestaltung an.</p>
 <div class="layout">
 <section class="settings">
 <h2>Vorlage</h2><div id="templates"></div>
 <hr>
+<form id="duForm" hidden>
+<h2>DU-PLO-Generator</h2>
+<p class="hint">Das „du“ bleibt auf dem Riegel sichtbar. Schreibe hier die Fortsetzung.</p>
+<label>Textzeilen<select id="duCount"><option value="1">Eine Zeile</option><option value="2">Zwei Zeilen</option></select></label>
+<label>Dein Text<input id="duFirst" type="text" value="bist toll" placeholder="bist toll"></label>
+<label id="duSecondRow" hidden>Zweite Zeile<input id="duSecond" type="text" placeholder="wie du bist"></label>
+<label id="duSubRow">Geschwungene Unterzeile<input id="duSub" type="text" value="… genau so, wie du bist!" placeholder="Optional"></label>
+<label>Schrift<select id="duFont"><option>Geometrisch · Poppins Bold</option><option>Rund &amp; fett</option><option>Klassisch</option><option>Handschrift</option><option>Elegant</option><option>Schreibmaschine</option></select></label>
+<label>Schrifthöhe am „d“ <output id="duHeightVal"></output><input class="slider" type="range" id="duHeight" min="7" max="21" step=".5" value="17.5"></label>
+<div class="duPair"><label><input id="duGold" type="checkbox" checked> Goldakzente</label><label>Farbe <input id="duColor" type="color" value="#d70923"></label></div>
+<hr>
+<label>Bild rechts · optional<input type="file" id="duFile" accept="image/png,image/jpeg,image/webp"></label>
+<p class="hint" id="duFileStatus" role="status">PNG, JPEG oder WebP · bleibt auf deinem Gerät</p>
+<div id="duImageRow" hidden>
+<label>Bildgröße <output id="duImgVal"></output><input class="slider" type="range" id="duImg" min="5" max="21" step=".5" value="15"></label>
+<button type="button" id="duRemove">Bild entfernen</button>
+</div>
+<hr>
+<label>Abdeckung ab Ende des „du“ <output id="duVal"></output><input class="slider" type="range" id="duLength" min="50" max="90" value="73" step=".5"></label>
+<p class="hint">Miss vom Ende des „u“ bis zur rechten Folienkante. Kürzer lässt links mehr frei.</p>
+<label>Bogenmaß oben <output id="duArcVal"></output><input class="slider" type="range" id="duArc" min="33" max="46" step=".5"></label>
+<p class="hint">Mit einem Papierstreifen von einer unteren Längskante über die Rundung zur anderen messen. Startwert für 23 × 12 mm mit etwas Spiel.</p>
+<label>Rechtes Ende <output id="duAngleVal"></output><input class="slider" type="range" id="duAngle" min="60" max="90" value="75" step="1"></label>
+<div id="duSection"></div>
+<p class="hint" id="duGeometry"></p>
+</form>
+<div id="standardControls">
 <h2><span id="measure">Maße</span> <small>in mm</small></h2>
 <p id="measureHelp" class="hint" hidden></p>
 <div id="capacity" hidden>
 <label for="mode">Mindestmaß</label><select id="mode"><option value="height">Nutzhöhe (mm)</option><option value="volume">Volumen (ml)</option></select>
 </div>
+<div id="handFormat" hidden>
+<label for="handMode">Papierformat</label>
+<select id="handMode"><option value="square">Origami · quadratisch</option><option value="rect">Rechteck · A4 / A3 / frei</option></select>
+<div id="squareControls">
+<div id="squareSizes"><button data-side="150">15 cm</button><button data-side="200">20 cm</button><button data-side="250">25 cm</button><button data-side="300">30 cm</button></div>
+<div id="squareFields"></div>
+<p class="hint">Das ganze Quadrat wird gefaltet. Mehr Tiefe macht die Tüte schmaler und etwas niedriger.</p>
+</div></div>
 <div id="fields"></div>
 <div id="handPresets" hidden><button id="handA4">Beispiel A4</button><button id="handA3">Beispiel A3</button></div>
 <div id="heartOptions" hidden>
@@ -77,7 +115,38 @@
 
 <hr>
 <p class="hint" id="layerInfo">SVG mit zwei Ebenen · Schneiden und Falzen / Prägen</p>
+</div>
 <button id="reset">↺ &nbsp; Zurücksetzen</button>
+</section>
+<section id="duView" hidden>
+<div id="duLive">
+<div class="bar"><h2>Dein Riegel</h2><output id="duSpace"></output></div>
+<div class="duScene">
+<div id="duBar"><div id="duOriginal" aria-hidden="true"><span>d<i>u</i></span></div><img id="duFace" alt="Gestaltung der gerundeten Oberseite"></div>
+</div>
+<p class="hint" id="duFeedback" role="status"></p>
+</div>
+<div class="duPrint">
+<div class="duActions"><label for="duQty">Stückzahl</label>
+<div class="step" id="duStepper"><button value="-1" aria-label="Eine Hülle weniger">−</button><input id="duQty" type="number" value="1" min="1" max="999" step="1" required><button value="1" aria-label="Eine Hülle mehr">+</button></div>
+<button id="duPdf">A4-PDF herunterladen</button></div>
+<label class="duToggle"><input type="checkbox" id="duGuides" checked> Gestrichelte Falzlinien mitdrucken</label>
+<p id="duInfo" role="status"></p>
+<p class="hint">Bei 100 % drucken und entlang der grauen Linien schneiden.</p>
+</div>
+<div class="bar"><h2 id="duPageTitle">Druckvorschau</h2><output id="duMeasures"></output></div>
+<div id="duNet"></div>
+<details id="duExtras"><summary>Einzelne Hülle als SVG oder JPEG</summary>
+<div class="export"><button id="duSvg">SVG mit Motiv</button><button id="duCut">Schnitt-SVG</button><button id="duJpg">JPEG</button></div></details>
+<div class="notes" id="duGuide"><h2>Geschenkfaltung · rechtes Ende</h2>
+<ol>
+<li><svg viewBox="0 0 124 76" aria-hidden="true"><path d="M10 60C15 9 32 9 48 7H76C92 9 109 9 114 60Z"/><path fill="#f3c580" d="M85 54H113V60H85Z"/><path class="duArrow" d="M120 32Q122 56 94 56m6-5-6 5 6 5"/></svg>
+<span>Grau ausschneiden. Direkt hinter dem „du“ anlegen, rund um den Riegel biegen und die lange Naht unten kleben.</span></li>
+<li><svg viewBox="0 0 124 76" aria-hidden="true"><path d="M12 65Q14 10 45 10H79Q110 10 112 65Z"/><path fill="#f3c580" d="M12 65L40 40L23 21Q14 31 12 65ZM112 65L84 40L101 21Q110 31 112 65Z"/><path stroke-dasharray="3 3" fill="none" d="M40 40L45 10M84 40L79 10"/><path class="duArrow" d="M2 41H31l-6-5m6 5-6 5M122 41H93l6-5m-6 5 6 5"/></svg>
+<span>Von rechts auf das Ende schauen. Beide Seiten an der mittleren Diagonale nach innen drücken. Die Dreiecke an die Rundung anpassen.</span></li>
+<li><svg viewBox="0 0 124 76" aria-hidden="true"><path d="M8 54H100L88 10H8Z"/><path fill="#f3c580" d="M88 10L100 54H67V60H108L94 10Z"/><path class="duArrow" d="M104 9Q143 71 79 68m6-5-6 5 6 5"/></svg>
+<span>Die obere Lage über beide Dreiecke nach unten legen. Den Überstand von <span id="duOverlap">9 mm</span> um die Unterkante falten und außen auf der Hülle festkleben.</span></li>
+</ol></div>
 </section>
 <section id="handGuide" hidden>
 <div class="handHead"><h2>Von Hand falten</h2><button id="handPrint">Anleitung drucken</button></div>

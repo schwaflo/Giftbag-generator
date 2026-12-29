@@ -96,10 +96,18 @@ function pdfFile(p){
   const objs=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
     `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << >> /Contents 4 0 R >>`,
     `<< /Length ${stream.length} >>\nstream\n${stream}endstream`];
-  let file='%PDF-1.4\n',xref='xref\n0 5\n0000000000 65535 f \n';
+  return pdfObjects(objs);
+}
+function pdfImage(art){
+    const bytes=atob(art.toDataURL('image/jpeg',.98).split(',')[1]);
+    const hex=Array.from(bytes,b=>b.charCodeAt(0).toString(16).padStart(2,'0')).join('')+'>';
+    return `<< /Type /XObject /Subtype /Image /Width ${art.width} /Height ${art.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${hex.length} >>\nstream\n${hex}\nendstream`;
+}
+function pdfObjects(objs){
+  let file='%PDF-1.4\n',xref='xref\n0 '+(objs.length+1)+'\n0000000000 65535 f \n';
   objs.forEach((obj,i)=>{
     xref+=String(file.length).padStart(10,'0')+' 00000 n \n';
     file+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';
   });
-  return file+xref+'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n'+file.length+'\n%%EOF\n';
+  return file+xref+'trailer\n<< /Size '+(objs.length+1)+' /Root 1 0 R >>\nstartxref\n'+file.length+'\n%%EOF\n';
 }

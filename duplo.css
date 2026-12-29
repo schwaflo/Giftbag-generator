@@ -1,0 +1,59 @@
+#templates #duplo{grid-column:1/-1;flex-direction:row;padding:1px 5px;color:#8f2335;background:#fff2ee;font-size:14px}
+#templates #duplo svg{width:53px;height:46px}
+.duMode .view,#duForm [hidden],#duForm[hidden],#duView[hidden]{display:none}
+#duForm label{display:block;font-size:14px;font-weight:550;margin-top:14px}
+#duForm input[type=text],#duForm select,#duForm input[type=file]{display:block;width:100%;margin-top:5px;border:1px solid #d5ddd7;border-radius:8px;background:white;padding:9px;font-size:15px}
+#duForm input[type=file]{font-size:12px}
+#duForm output{padding:3px 8px;float:right;font-size:13px}
+#duForm input[type=color]{vertical-align:middle;border:0;background:white;width:40px;height:32px}
+#duForm input[type=checkbox]{accent-color:#21604a}
+.duPair{display:flex;align-items:baseline;justify-content:space-between}
+#duView{min-width:0;align-self:start}
+#duView .bar{flex-wrap:wrap;gap:6px}
+.duScene{background:linear-gradient(135deg,#fcf4ec,#f7e9dd);padding:9% 5%}
+#duBar{display:flex;background:white;border-radius:4px;box-shadow:0 10px 18px #52281728;overflow:hidden;position:relative;container-type:inline-size}
+#duBar:after{content:'';position:absolute;inset:0;background:linear-gradient(#45241928,transparent 23%,transparent 78%,#45241926)}
+#duOriginal{flex:none;display:flex;justify-content:flex-end;align-items:center;padding-right:.8%;background:radial-gradient(ellipse at 100% -30%,white 68%,#ceb067 69%,#fff5cd 70%,#de1021 77%);overflow:hidden}
+#duOriginal span{font:700 15.4cqw/1 GiftbagPoppins,Arial,sans-serif;letter-spacing:.03em;color:#101827;text-shadow:.3cqw 0 white,.6cqw 0 #b69249}
+#duOriginal i{font-style:normal;color:#d70923}
+#duFace{min-width:0;flex:1;object-fit:fill;height:20cqw}
+#duNet{background:radial-gradient(#d5d9d2 .9px,transparent 1px) center/18px 18px,#fafbf8;padding:12px}
+#duNet{display:flex;justify-content:center;align-items:center;gap:14px}
+#duNet svg[role]{min-width:0;width:auto;max-width:100%;height:auto;max-height:42vh;background:white;box-shadow:0 2px 6px #18312a24}
+#duNet svg[role]:has(+svg),#duNet svg[role]+svg{max-width:46%}
+.duPrint{padding:18px 22px 0}
+.duActions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:600}
+#duPdf{margin-left:auto;padding:13px 22px}
+#duInfo{font-size:14px;font-weight:600;color:#205943}
+#duView .duPrint .hint{padding:0;margin-top:3px}
+#duExtras summary{cursor:pointer;padding:15px 22px;font-size:14px}
+@media(max-width:850px){#duPdf{width:100%}.duActions{justify-content:space-between}}
+
+#duView .export{flex-wrap:wrap;gap:7px}
+#duPdf{background:#21604a;color:white}
+#duView .hint{padding:0 22px}
+#duGuide ol{padding:0;line-height:1.45;font-size:14px;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+#duGuide svg{display:block;width:104px;fill:#c4e1d4;stroke:#375f52;stroke-width:1.4;margin:0 auto 8px}
+#duGuide .duArrow{stroke:#943b1e;stroke-width:2.5;fill:none}
+@media(max-width:940px){#duGuide ol{display:block}#duGuide li{display:flex;align-items:center;gap:12px}#duGuide svg{width:75px;flex-shrink:0}}
+#duGuide li{margin-bottom:6px}
+@media(max-width:730px){.duMode .layout{display:flex;flex-direction:column}.duMode .settings,#duView{width:100%}#duView .bar{padding:16px}}
+.duMode .settings,#duView{overflow:clip}
+#duLive{position:sticky;top:0;z-index:2;background:white;border-bottom:1px solid #eeeae2;padding-bottom:12px}
+
+@media(max-width:730px){
+  #duLive .bar{padding:9px 0}
+  #duLive h2{font-size:14px}
+  #duLive output{font-size:12px;float:none}
+  #duLive .duScene{padding:5% 2%}
+  #duLive .hint{font-size:12px}
+  #duForm input,#duForm select{scroll-margin-top:185px}
+}
+#duOriginal.duRaised span{transform:translateY(-2cqw)}
+
+.duToggle{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:14px;accent-color:#21604a}
+#duSection{margin-top:9px;padding:4px 8px;background:#f4f7f2;border-radius:12px}
+#duSection svg{display:block;width:100%}
+#duBar{background:linear-gradient(to left,#ede7e1 0,white var(--slope,3%))}
+
+@media(min-width:731px){#duGuide{scroll-margin-top:360px}}
