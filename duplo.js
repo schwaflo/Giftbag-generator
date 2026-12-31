@@ -19,9 +19,6 @@ function duDistance(h,t){
   }
   return step*sum/6;
 }
-function duArc(){
-  return Math.round((2*duDistance(12.5,1)+duCrown)*2)/2;
-}
 function duProfile(cover){
   let lo=1,hi=30;
   for(let i=0;i<30;i++){
@@ -31,7 +28,7 @@ function duProfile(cover){
   const rise=(lo+hi)/2;
   return {rise};
 }
-function duPattern(length,cover=duArc(),guides=true,angle=75){
+function duPattern(length,cover=39,guides=true,angle=75){
   const base=24,tab=9,seam=6.5,flat=(base+cover)/2,edge=base+cover;
   const {rise}=duProfile(cover);
   const rad=angle*Math.PI/180,sin=Math.sin(rad),cot=Math.cos(rad)/sin;
@@ -103,15 +100,19 @@ function duPage(p,layout,count){
   }
   return {copies,cuts,folds};
 }
-function duPdf(p,canvas,qty){
+function duPdf(p,canvas,qty,order=null){
+  const images=Array.isArray(canvas)?canvas:[canvas];
+  const name=index=>index?'Art'+index:'Art';
+  const resources=images.map((_,i)=>'/'+name(i)+' '+(3+i)+' 0 R').join(' ');
   const layout=duLayout(p,qty),unit=72/25.4,pt=v=>n(unit*v);
-  const objs=['<< /Type /Catalog /Pages 2 0 R >>','',pdfImage(canvas)],kids=[];
+  const objs=['<< /Type /Catalog /Pages 2 0 R >>','',...images.map(pdfImage)],kids=[];
   for(let i=0;i<layout.pages;i++){
     const count=Math.min(layout.capacity,qty-i*layout.capacity);
     const {copies,cuts,folds}=duPage(p,layout,count);
     let stream='';
-    for(const [x,y] of copies){
-      stream+='q '+[pt(p.artWidth),0,0,pt(p.flat),pt(x),pt(layout.h-y-p.artTop-p.flat)].join(' ')+' cm /Art Do Q\n';
+    for(const [slot,[x,y]] of copies.entries()){
+      const image=name(order?.[i*layout.capacity+slot]??0);
+      stream+='q '+[pt(p.artWidth),0,0,pt(p.flat),pt(x),pt(layout.h-y-p.artTop-p.flat)].join(' ')+' cm /'+image+' Do Q\n';
     }
     // Draw the grid last, once per edge, even where white images touch.
     stream+='0.42 G 0.35 w\n';
@@ -125,7 +126,7 @@ function duPdf(p,canvas,qty){
     }
     const id=objs.length+1;
     kids.push(id+' 0 R');
-    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(layout.w)} ${pt(layout.h)}] /Resources << /XObject << /Art 3 0 R >> >> /Contents ${id+1} 0 R >>`,
+    objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pt(layout.w)} ${pt(layout.h)}] /Resources << /XObject << ${resources} >> >> /Contents ${id+1} 0 R >>`,
       `<< /Length ${stream.length} >>\nstream\n${stream}endstream`);
   }
   objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
@@ -231,10 +232,9 @@ function duShowProfile(p){
 }
 function initDuplo(){
   const form=$('duForm'),status=$('duFileStatus'),hint=status.textContent;
-  $('duArc').defaultValue=duArc();
-  let picture=null,version=0,net,canvas,src;
+  let picture=null,version=0,net,src;
   document.fonts.load('700 100px GiftbagPoppins').then(()=>{
-    if(net&&$('duFont').selectedIndex===0)render();
+    if(net&&$('duFont').selectedIndex===0){entries.forEach(item=>item.key=null);render()}
   }).catch(()=>{$('duFont').options[0].textContent='Geometrisch · Ersatzschrift'});
   const mobile=matchMedia('(max-width:730px)');
   function placePreview(){
@@ -243,9 +243,43 @@ function initDuplo(){
   }
   mobile.addEventListener('change',placePreview);
   placePreview();
+  // Only the text fields and quantity vary between wrappers.
+  const fields=['duFirst','duCount','duSecond','duSub','duQty'];
+  const read=()=>Object.fromEntries(fields.map(id=>[id,$(id).value]));
+  let entries=[read()],active=0,page=0,order=[];
+  function selectText(index){
+    active=index;
+    for(const id of fields)$(id).value=entries[index][id];
+    render();
+  }
+  $('duAdd').onclick=()=>{
+    entries.push({duFirst:'',duCount:'1',duSecond:'',duSub:'',duQty:'1'});
+    selectText(entries.length-1);
+    $('duFirst').focus();
+  };
+  $('duDelete').onclick=()=>{
+    entries.splice(active,1);
+    selectText(Math.min(active,entries.length-1));
+  };
+  function textList(){
+    const many=entries.length>1;
+    $('duShared').hidden=$('duDelete').hidden=!many;
+    $('duAdd').disabled=entries.length>=8;
+    $('duAdd').textContent=entries.length>=8?'8 Texte angelegt':'+ Text hinzufügen';
+    $('duQtyLabel').textContent=many?'Stückzahl · Text '+(active+1):'Stückzahl';
+    $('duTexts').replaceChildren(...entries.map((item,i)=>{
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.setAttribute('aria-pressed',String(i===active));
+      btn.textContent=(i+1)+'. '+(item.duFirst.trim()||'Neuer Text')+' · '+(item.duQty||'?')+'×';
+      btn.title=btn.textContent;
+      btn.onclick=()=>selectText(i);
+      return btn;
+    }));
+  }
   function reset(){
-    $('duQty').value=1;$('duGuides').checked=true;form.reset();version++;picture=null;status.textContent=hint;
-    canvas=net=src=null;$('duNet').replaceChildren();$('duFace').removeAttribute('src');
+    $('duQty').value=1;$('duGuides').checked=true;form.reset();entries=[read()];active=page=0;version++;picture=null;status.textContent=hint;
+    net=src=null;$('duNet').replaceChildren();$('duFace').removeAttribute('src');
   }
   function render(){
     const two=$('duCount').value==='2',size=Number($('duImg').value);
@@ -253,13 +287,21 @@ function initDuplo(){
     $('duImageRow').hidden=!picture;
     net=duPattern(Number($('duLength').value),Number($('duArc').value),$('duGuides').checked,Number($('duAngle').value));
     $('duArcVal').textContent=fmt(net.cover)+' mm';
-    const lines=[$('duFirst').value];
-    if(two)lines.push($('duSecond').value);
     const target=Number($('duHeight').value);
     $('duHeightVal').textContent=fmt(target)+' mm';
-    const art=duArtwork(net,{lines,target,sub:two?'':$('duSub').value.trim(),picture,size,
-      color:$('duColor').value,font:$('duFont').selectedIndex,gold:$('duGold').checked});
-    canvas=art.canvas;src=canvas.toDataURL();
+    Object.assign(entries[active],read());
+    const style={target,size,color:$('duColor').value,font:$('duFont').selectedIndex,gold:$('duGold').checked};
+    for(const item of entries){
+      const lines=item.duCount==='2'?[item.duFirst,item.duSecond]:[item.duFirst];
+      const sub=lines.length===2?'':item.duSub.trim();
+      const key=JSON.stringify([lines,sub,style,net.artWidth,net.flat,version,!!picture]);
+      if(item.key===key&&item!==entries[active])continue;
+      item.art=duArtwork(net,{lines,sub,picture,...style});
+      item.src=item.art.canvas.toDataURL();
+      item.key=key;
+    }
+    const {art}=entries[active];
+    src=entries[active].src;
     $('duImgVal').textContent=fmt(size)+' mm';
     $('duVal').textContent=fmt(net.length)+' mm';
     $('duSpace').textContent=fmt(art.space)+' mm Textbreite';
@@ -276,28 +318,44 @@ function initDuplo(){
     duShowProfile(net);
     updateSheet();
   }
-  function updateSheet(){
-    const qty=$('duQty').valueAsNumber,ok=$('duQty').validity.valid;
+  function updateSheet(navigate=false){
+    entries[active].duQty=$('duQty').value;
+    textList();
+    const invalid=entries.findIndex(({duQty})=>!Number.isInteger(+duQty)||+duQty<1||+duQty>999);
+    const qty=entries.reduce((sum,item)=>sum+Number(item.duQty),0);
+    const ok=invalid<0&&qty<=999;
     $('duPdf').disabled=!ok;
+    $('duPages').hidden=true;
     if(!ok){
-      $('duInfo').textContent='Bitte 1 bis 999 ganze Stück eingeben.';
+      $('duInfo').textContent=invalid<0?'Maximal 999 Hüllen insgesamt.':
+        'Bitte für Text '+(invalid+1)+' eine ganze Stückzahl von 1 bis 999 eingeben.';
       $('duNet').replaceChildren();return;
     }
+    order=entries.flatMap((item,i)=>Array(Number(item.duQty)).fill(i));
     const layout=duLayout(net,qty),{w,h,pages,capacity}=layout;
-    $('duPageTitle').textContent=pages===1?'Druckvorschau':qty%capacity?'Erste und letzte Seite':'Alle Seiten gleich';
-    $('duInfo').textContent=pages+(pages===1?' Seite':' Seiten')+' · bis zu '+capacity+' Hüllen pro A4-Blatt';
-    const preview=count=>{
+    const multi=entries.length>1;
+    if(!navigate)page=Math.floor(order.indexOf(active)/capacity);
+    $('duPages').hidden=!multi||pages===1;
+    $('duPageNo').textContent='Seite '+(page+1)+' von '+pages;
+    $('duPrev').disabled=page===0;
+    $('duNext').disabled=page===pages-1;
+    $('duPageTitle').textContent=multi||pages===1?'Druckvorschau':qty%capacity?'Erste und letzte Seite':'Alle Seiten gleich';
+    $('duInfo').textContent=(multi?qty+' Hüllen · ':'')+pages+(pages===1?' Seite':' Seiten')+' · bis zu '+capacity+' Hüllen pro A4-Blatt';
+    const preview=(count,start=0)=>{
       const {copies,cuts,folds}=duPage(net,layout,count);
       return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${count} Hüllen auf A4">
-        ${copies.map(([x,y])=>`<use href="#duPrintArt" x="${x}" y="${y+net.artTop}"/>`).join('')}
+        ${copies.map(([x,y],j)=>`<use href="#duPrintArt${order[start+j]}" x="${x}" y="${y+net.artTop}"/>`).join('')}
         <path fill="none" stroke="#82a1b7" stroke-width=".28" stroke-dasharray="1 1" d="${folds.map(([x,y,u,v])=>'M'+x+' '+y+'L'+u+' '+v).join(' ')}"/>
         <path fill="none" stroke="#777" stroke-width=".35" d="${cuts.map(([x,y,...rest])=>'M'+x+' '+y+(rest.length===6?'C':'L')+rest.join(' ')).join(' ')}"/></svg>`;
     };
-    $('duNet').innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><image id="duPrintArt" width="${net.artWidth}" height="${net.flat}" preserveAspectRatio="none" href="${src}"/></defs></svg>`+
-      preview(Math.min(qty,capacity))+(pages>1&&qty%capacity?preview(qty%capacity):'');
+    $('duNet').innerHTML=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${entries.map((item,i)=>`<image id="duPrintArt${i}" width="${net.artWidth}" height="${net.flat}" preserveAspectRatio="none" href="${item.src}"/>`).join('')}</defs></svg>`+
+      (multi?preview(Math.min(qty-page*capacity,capacity),page*capacity):
+        preview(Math.min(qty,capacity))+(pages>1&&qty%capacity?preview(qty%capacity):''));
   }
+  $('duPrev').onclick=()=>{page--;updateSheet(true)};
+  $('duNext').onclick=()=>{page++;updateSheet(true)};
   $('duGuides').onchange=render;
-  $('duQty').oninput=updateSheet;
+  $('duQty').oninput=()=>updateSheet();
   for(const btn of $('duStepper').querySelectorAll('button'))btn.onclick=()=>{
     $('duQty').value=Math.min(999,Math.max(1,Math.round($('duQty').valueAsNumber||1)+Number(btn.value)));
     updateSheet();
@@ -326,9 +384,9 @@ function initDuplo(){
     link.download='DU-PLO-'+net.length+'mm'+(type==='cut'?'-Schnitt.svg':'.'+type);
     let blob;
     if(type==='pdf'){
-      const qty=$('duQty').valueAsNumber;
+      const qty=order.length;
       link.download='DU-PLO-'+qty+'x-A4.pdf';
-      blob=new Blob([duPdf(net,canvas,qty)],{type:'application/pdf'});
+      blob=new Blob([duPdf(net,entries.map(item=>item.art.canvas),qty,order)],{type:'application/pdf'});
     }
     else if(type==='jpg'){
       const image=new Image();

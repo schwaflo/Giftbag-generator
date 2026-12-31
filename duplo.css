@@ -57,3 +57,10 @@
 #duBar{background:linear-gradient(to left,#ede7e1 0,white var(--slope,3%))}
 
 @media(min-width:731px){#duGuide{scroll-margin-top:360px}}
+#duTexts,.duEdit,#duPages{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#duPages[hidden]{display:none}
+#duPages{align-items:center;justify-content:center;font-size:14px}
+#duTexts button,.duEdit button,#duPages button{background:#edf4ef;color:#245641;padding:8px 11px;font-size:14px;border-radius:9px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#duTexts button[aria-pressed=true]{background:#215943;color:white}
+.duEdit #duDelete{color:#943b1e;background:#fff2ee}
+#duPages button{font-size:20px;padding:4px 14px}

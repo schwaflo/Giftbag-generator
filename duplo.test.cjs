@@ -2,8 +2,8 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const code=['geometry.js','duplo.js'].map(f=>fs.readFileSync(__dirname+'/'+f,'utf8')).join('\n');
 const {duPattern,svgFile,duSvg,duLayout,duPage,duPdf}=vm.runInNewContext(code+';({duPattern,svgFile,duSvg,duLayout,duPage,duPdf})',{atob});
 const p=duPattern(73);
-assert.equal(p.cover,40);
-assert.equal(p.height,70.5);
+assert.equal(p.cover,39);
+assert.equal(p.height,69.5);
 assert.equal(duLayout(p,10).capacity,8);
 for(const q of [-1,0,1.2,1000,NaN])assert.throws(()=>duLayout(p,q));
 const near=(a,b,tol=1e-5)=>assert(Math.abs(a-b)<tol,a+' vs '+b);
@@ -75,3 +75,11 @@ for(const qty of [1,3,7,8,9,10,16,19,999])for(const guides of [true,false]){
   assert.equal(pdf.includes('] 0 d'),guides);
 }
 console.log(count+' DU-PLO-Zuschnitte, max. Versatz der gefalteten Ecken '+maxMismatch+' mm');
+// Mixed runs use a single image per design and continue across page breaks.
+const designs=['QQ==','Qg==','Qw=='].map(data=>({width:2,height:1,toDataURL:()=> 'data:image/jpeg;base64,'+data}));
+const order=[0,0,0,1,1,1,1,1,1,2];
+const mixed=duPdf(p,designs,order.length,order);
+assert.equal((mixed.match(/\/Subtype \/Image/g)||[]).length,3);
+assert.equal((mixed.match(/\/Type \/Page /g)||[]).length,2);
+assert.deepEqual([...mixed.matchAll(/\/(Art\d*) Do/g)].map(m=>m[1]),order.map(i=>'Art'+(i||'')));
+assert.equal((mixed.match(/\/Art 3 0 R \/Art1 4 0 R \/Art2 5 0 R/g)||[]).length,2);
